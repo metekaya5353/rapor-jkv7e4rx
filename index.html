@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14110f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Raporlar">
+  <meta name="description" content="Adisyon ve fırın raporları">
+  <title>Adisyon Raporları</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="login" class="login">
+    <div class="login-card">
+      <div class="brand-mark">A</div>
+      <h1>Adisyon Raporları</h1>
+      <p>Satıcıdan verilmiş erişim kodunu gir.</p>
+      <form id="loginForm" autocomplete="off">
+        <input id="tokenInput" type="password" inputmode="text" placeholder="Erişim kodu" autocapitalize="off" spellcheck="false" required>
+        <button type="submit" class="primary">Giriş yap</button>
+      </form>
+      <p id="loginError" class="error" hidden></p>
+      <small>Kod, sunucunun <code>data/token.txt</code> dosyasında.</small>
+    </div>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div>
+        <div class="eyebrow" id="todayLabel"></div>
+        <h1>Raporlar</h1>
+      </div>
+      <button id="refreshBtn" class="icon-btn" aria-label="Yenile" title="Yenile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.1M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+
+    <div id="sourceBadge" class="badge source" hidden></div>
+    <div id="offlineBadge" class="badge" hidden>Çevrimdışı · son kaydedilen veriler</div>
+
+    <main>
+      <section id="ozet" class="view">
+        <div class="hero card">
+          <div class="hero-label">Bugünkü ciro <span id="liveDot" class="live-dot" hidden>canlı</span></div>
+          <div class="hero-value" id="heroRevenue">—</div>
+          <div class="hero-sub"><span id="heroNet" class="pill">—</span><span id="heroMargin" class="pill">—</span><span id="heroCount"></span></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card stat"><span>Bugünkü kâr</span><strong id="statProfit">—</strong><small id="statProfitMargin"></small></div>
+          <div class="card stat"><span>Bugünkü gider</span><strong id="statExpense">—</strong></div>
+          <div class="card stat"><span>Bu hafta</span><strong id="statWeek">—</strong><small id="statWeekMargin"></small></div>
+          <div class="card stat"><span>Bu ay</span><strong id="statMonth">—</strong><small id="statMonthMargin"></small></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Son 14 gün ciro</h2><span class="muted">₺</span></div>
+          <div id="chart" class="chart"></div>
+          <div class="legend"><span><i class="dot revenue"></i>Ciro</span><span><i class="dot profit"></i>Kâr</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Ödeme dağılımı</h2><span class="muted">30 gün</span></div>
+          <div id="methods" class="bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>En çok satanlar</h2><span class="muted">30 gün</span></div>
+          <div id="topProducts" class="rows"></div>
+        </div>
+      </section>
+
+      <section id="satislar" class="view" hidden>
+        <div class="segment" id="saleRange">
+          <button data-range="today" class="active">Bugün</button>
+          <button data-range="week">7 gün</button>
+          <button data-range="month">Bu ay</button>
+          <button data-range="all">Tümü</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Satışlar</h2><span id="saleCount" class="muted"></span></div>
+          <div id="saleList" class="rows"></div>
+        </div>
+      </section>
+
+      <section id="gunluk" class="view" hidden>
+        <div class="daily-head">
+          <input id="dailyDate" type="date" aria-label="Rapor tarihi">
+          <button id="dailyToday" class="mini">Bugün</button>
+          <button id="dailyYesterday" class="mini">Dün</button>
+        </div>
+
+        <div class="hero card">
+          <div class="hero-label" id="dailyLabel">Günlük ciro</div>
+          <div class="hero-value" id="dailyRevenue">—</div>
+          <div class="hero-sub"><span id="dailyNet" class="pill">—</span><span id="dailyMargin" class="pill">—</span><span id="dailyCount"></span></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card stat"><span>Kâr</span><strong id="dailyProfit">—</strong><small id="dailyProfitMargin"></small></div>
+          <div class="card stat"><span>Ürün adedi</span><strong id="dailyQty">—</strong></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Ödeme dağılımı</h2><span class="muted" id="dailyDateLabel"></span></div>
+          <div id="dailyMethods" class="bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Ürünler</h2><span class="muted" id="dailyProductCount"></span></div>
+          <div id="dailyProducts" class="rows"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Fişler</h2><span id="dailyReceiptCount" class="muted"></span></div>
+          <div id="dailyReceipts" class="rows"></div>
+        </div>
+      </section>
+
+      <section id="urunler" class="view" hidden>
+        <div class="card stat wide"><span>Aktif ürün</span><strong id="productCount">—</strong></div>
+        <div class="card">
+          <div class="card-head"><h2>Ürün performansı</h2><span class="muted">30 gün</span></div>
+          <div id="productList" class="rows"></div>
+        </div>
+      </section>
+
+      <section id="stok" class="view" hidden>
+        <div class="card alert">
+          <div class="card-head"><h2>Kritik stok</h2><span id="lowStockCount" class="pill warn">—</span></div>
+          <div id="lowStockList" class="rows"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Tüm malzemeler</h2><span class="muted">Stok / min</span></div>
+          <div id="stockList" class="rows"></div>
+        </div>
+      </section>
+
+      <section id="giderler" class="view" hidden>
+        <div class="card">
+          <div class="card-head"><h2>Gider dağılımı</h2><span class="muted">30 gün</span></div>
+          <div id="expenseCategories" class="bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Son giderler</h2><span class="muted">₺</span></div>
+          <div id="expenseList" class="rows"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Son gelirler</h2><span class="muted">₺</span></div>
+          <div id="incomeList" class="rows"></div>
+          <div class="footnote">Net kâr oranı = satış kârı + gelirler − giderler.</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Fire / israf</h2><span class="muted">30 gün</span></div>
+          <div id="wasteList" class="rows"></div>
+          <div class="footnote" id="productionNote"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button data-view="ozet" class="active"><svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg><span>Özet</span></button>
+      <button data-view="gunluk"><svg viewBox="0 0 24 24"><path d="M4 5h16v16H4V5Zm4-3v5m8-5v5M4 10h16m-11 4h6M9 18h6"/></svg><span>Günlük</span></button>
+      <button data-view="satislar"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2Zm8 1v5h5M9 12h7M9 16h7"/></svg><span>Satış</span></button>
+      <button data-view="urunler"><svg viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></svg><span>Ürün</span></button>
+      <button data-view="stok"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3V7Zm2-4h14v4H5V3Zm5 9h4"/></svg><span>Stok</span></button>
+      <button data-view="giderler"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>Gider</span></button>
+    </nav>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

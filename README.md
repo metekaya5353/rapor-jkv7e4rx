@@ -1,0 +1,1 @@
+# Adisyon Raporlari`n`nVia Pos salt okunur rapor kopyasi.`n
