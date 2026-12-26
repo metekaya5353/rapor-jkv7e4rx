@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'adisyon-rapor-v15';
+const CACHE = 'adisyon-rapor-v16';
 const SHELL = ['index.html', 'styles.css', 'config.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
